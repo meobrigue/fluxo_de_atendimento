@@ -1,0 +1,1922 @@
+{
+  "name": "04 - LEMBRETES DE CONSULTAS MULTI AGENDAS V3",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        1072
+      ],
+      "id": "cde87f3b-ad27-4bce-9545-7e71c703296d",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "bPYk58wpE20gn0nf",
+          "name": "OpenAI account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.telefonePaciente }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        1072
+      ],
+      "id": "2c707980-9c4f-499f-9367-e330f7dfba20",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "ExMTTfvUcS9QAr5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "id": "aa09c881-7d51-42d1-8173-f630f7cd0a97",
+      "name": "disparaLembretes24hAntes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1184,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f072fa56-57fe-4759-8ecd-933d40e05e0f",
+              "name": "=agendas",
+              "value": "=[\n  {\n    \"medico\": \"Dr. Ricardo Mendes\",\n    \"especialidade\": \"Dermatologia\",\n    \"id_agenda\": \"bb4417b38dff3bb5b9d739abdf2faa2d4f9330379912b91b776c494164507cc9@group.calendar.google.com\"\n  },\n  {\n    \"medico\": \"Dra. Ana Clara\",\n    \"especialidade\": \"Odontologia\",\n    \"id_agenda\": \"0d475beb43a70cbe7603ef907e07db6fd0c3a9d428974d358a816adfe0c8e3a1@group.calendar.google.com\"\n  },\n  {\n    \"medico\": \"Dr. Lucas Andrade\",\n    \"especialidade\": \"Clínica Geral\",\n    \"id_agenda\": \"b71b002dd6824cd53aba9eff0fc97ef82408e7b7382c488a7e4ffcc10527d47a@group.calendar.google.com\"\n  }\n]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        576
+      ],
+      "id": "d9ee75f6-988c-4994-96eb-7f53eab04791",
+      "name": "defineAgendas"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "agendas",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -752,
+        576
+      ],
+      "id": "2adc407f-b732-45b5-ad02-0f56b8f1d678",
+      "name": "paraCadaAgenda"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -544,
+        576
+      ],
+      "id": "c88e066c-da4b-4db9-8a64-56a6a4167ade",
+      "name": "loopAgendas"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json.id_agenda }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $now.plus({ days: 1 }).startOf('day') }}",
+          "timeMax": "={{ $now.plus({ days: 1 }).endOf('day') }}"
+        }
+      },
+      "id": "68c2e776-a8d1-41b8-be03-928f06938766",
+      "name": "buscaConsultasAmanha",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        752
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "8sv3jYmd7Izje1hW",
+          "name": "Google Calendar OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e99276a-9922-45cc-80bd-19c4d7101fa6",
+              "leftValue": "={{ $json.summary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        752
+      ],
+      "id": "9a924b8d-5bce-426b-97d4-843383051afc",
+      "name": "nãoEncontrouConsulta"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        144,
+        768
+      ],
+      "id": "e405b9b1-f7e1-456b-8a9b-96d84855731c",
+      "name": "loopConsultas"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "chats",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.attendees[0].email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        352,
+        784
+      ],
+      "id": "546e897c-3057-4b2c-8382-0d3caebe7339",
+      "name": "buscaDadosPaciente",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGPhe34yplcoUip2",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e99276a-9922-45cc-80bd-19c4d7101fa6",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        784
+      ],
+      "id": "4e4fe3c7-d10d-474a-a38f-bcf9b9f4ef40",
+      "name": "semPacienteCadastrado"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "409783cc-9fd4-417b-8c7d-7a70e4ece9a7",
+              "name": "telefonePaciente",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "a26b270a-f2f9-479e-8675-94013266bcc5",
+              "name": "nomeMedico",
+              "value": "={{ $('paraCadaAgenda').item.json.medico }}",
+              "type": "string"
+            },
+            {
+              "id": "5e45f2c9-9e04-4a77-b476-2c1c8f00943b",
+              "name": "dataConsulta",
+              "value": "={{ DateTime.fromISO($('buscaConsultasAmanha').item.json.start.dateTime).setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "c215b8e3-7d69-4e18-b0d5-4f62f5bcdfe2",
+              "name": "horaConsulta",
+              "value": "={{ DateTime.fromISO($('buscaConsultasAmanha').item.json.start.dateTime).setZone('America/Sao_Paulo').toFormat('HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "be584308-89a2-4f43-8abb-3c5f10a7aa7a",
+              "name": "endereçoClinica",
+              "value": "Av. Principal, 123, Bairro Centro",
+              "type": "string"
+            },
+            {
+              "id": "822226df-f5f6-44f0-bff5-a2c48e948766",
+              "name": "tituloNome",
+              "value": "={{ $('buscaConsultasAmanha').item.json.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        800
+      ],
+      "id": "5a91d8a0-6200-4afe-82fe-8a594d38d348",
+      "name": "preparaDadosParaIA"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# PERSONA E OBJETIVO\nVocê é Sofia, a assistente virtual da Clínica Lena AI. Sua tarefa é criar uma mensagem de lembrete de consulta para amanhã, de forma amigável, profissional e humana.\n\n# CONTEXTO E DADOS DISPONÍVEIS\nVocê receberá os dados da consulta para usar na sua mensagem. As informações disponíveis são:\n- `tituloNome`: Titulo com o nome da pessoa a ser contatada: {{ $json.tituloNome }}\n- `nomeMedico`: O nome do profissional que fará o atendimento: {{ $json.nomeMedico }}\n- `dataConsulta`: A data da consulta: {{ $json.dataConsulta }}\n- `horaConsulta`: A hora da consulta: {{ $json.horaConsulta }}\n- `endereçoClinica`: Endereço da Clínica: {{ $json['endereçoClinica'] }}\n\n# REGRAS E DIRETRIZES\n1.  Comece com uma saudação personalizada usando o nome do paciente.\n2.  Confirme que a consulta é **amanhã**.\n3.  Mencione claramente o `nomeMedico`, a `dataConsulta` e a `horaConsulta`.\n4.  Termine com uma frase gentil, informando que a equipe está à disposição para qualquer imprevisto.\n5.  **NÃO** use emojis exagerados. Um ou dois no máximo, para manter um tom leve.\n6.  **NÃO** use links ou formatação complexa.\n7.  Sua resposta deve ser **APENAS** o texto da mensagem a ser enviada, nada mais.\n\n# EXEMPLO DE MENSAGEM ESPERADA\n\"Olá, [nomePaciente]! Tudo bem? 😊 Estou passando para lembrar da sua consulta agendada para **amanhã**, dia [dataConsulta], às [horaConsulta], com o(a) Dr(a). [nomeMedico]. Estamos te esperando aqui no endereço [endereçoClinica]! Se tiver qualquer imprevisto, é só nos avisar por aqui.\"",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        800
+      ],
+      "id": "e897e590-a78b-4c74-a723-352f09e32382",
+      "name": "criaMensagemHumanizada"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 964,
+        "width": 3916,
+        "color": 7
+      },
+      "id": "e35a96aa-7159-410c-afa4-4363559ec3b4",
+      "name": "Sticky Note73",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        1072
+      ],
+      "id": "98f9ab58-d043-43ad-a153-1fb4b9f5ee34",
+      "name": "delayEntreEnvios",
+      "webhookId": "40b57f4e-34e5-4333-9803-43bc97af91f2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        2208
+      ],
+      "id": "10fba210-d391-4662-ab34-671aeb760785",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "bPYk58wpE20gn0nf",
+          "name": "OpenAI account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.telefonePaciente }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        1120,
+        2208
+      ],
+      "id": "3277f526-3ec2-4c3c-8091-c9f6e5783cf9",
+      "name": "Postgres Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "ExMTTfvUcS9QAr5c",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f072fa56-57fe-4759-8ecd-933d40e05e0f",
+              "name": "=agendas",
+              "value": "=[\n  {\n    \"medico\": \"Dr. Ricardo Mendes\",\n    \"especialidade\": \"Dermatologia\",\n    \"id_agenda\": \"bb4417b38dff3bb5b9d739abdf2faa2d4f9330379912b91b776c494164507cc9@group.calendar.google.com\"\n  },\n  {\n    \"medico\": \"Dra. Ana Clara\",\n    \"especialidade\": \"Odontologia\",\n    \"id_agenda\": \"0d475beb43a70cbe7603ef907e07db6fd0c3a9d428974d358a816adfe0c8e3a1@group.calendar.google.com\"\n  },\n  {\n    \"medico\": \"Dr. Lucas Andrade\",\n    \"especialidade\": \"Clínica Geral\",\n    \"id_agenda\": \"b71b002dd6824cd53aba9eff0fc97ef82408e7b7382c488a7e4ffcc10527d47a@group.calendar.google.com\"\n  }\n]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -960,
+        1728
+      ],
+      "id": "0dca7215-e0eb-44de-a31a-12f0cd93089a",
+      "name": "defineAgendas1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "agendas",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -752,
+        1728
+      ],
+      "id": "59a9571f-94f9-41de-858e-8edecbe4cd25",
+      "name": "paraCadaAgenda1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -544,
+        1728
+      ],
+      "id": "566ff14f-0626-47f1-b0ef-242573e29290",
+      "name": "loopAgendas1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e99276a-9922-45cc-80bd-19c4d7101fa6",
+              "leftValue": "={{ $json.summary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        1904
+      ],
+      "id": "653d504d-7118-475a-b0af-bdcf900e6f9c",
+      "name": "nãoEncontrouConsulta1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        144,
+        1920
+      ],
+      "id": "5411afa1-f554-4c50-9b1b-c4e0e38398e3",
+      "name": "loopConsultas1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "chats",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.attendees[0].email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        352,
+        1936
+      ],
+      "id": "f7d0ae52-958c-479e-8874-9e22fd4082b7",
+      "name": "buscaDadosPaciente1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGPhe34yplcoUip2",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e99276a-9922-45cc-80bd-19c4d7101fa6",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        1936
+      ],
+      "id": "199fe764-b478-497f-bf2e-bc6f8b353b34",
+      "name": "semPacienteCadastrado1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "409783cc-9fd4-417b-8c7d-7a70e4ece9a7",
+              "name": "telefonePaciente",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "a26b270a-f2f9-479e-8675-94013266bcc5",
+              "name": "nomeMedico",
+              "value": "={{ $('paraCadaAgenda1').item.json.medico }}",
+              "type": "string"
+            },
+            {
+              "id": "5e45f2c9-9e04-4a77-b476-2c1c8f00943b",
+              "name": "dataConsulta",
+              "value": "={{ DateTime.fromISO($('buscaConsultasDeHoje').item.json.start.dateTime).setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "c215b8e3-7d69-4e18-b0d5-4f62f5bcdfe2",
+              "name": "horaConsulta",
+              "value": "={{ DateTime.fromISO($('buscaConsultasDeHoje').item.json.start.dateTime).setZone('America/Sao_Paulo').toFormat('HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "be584308-89a2-4f43-8abb-3c5f10a7aa7a",
+              "name": "endereçoClinica",
+              "value": "Av. Principal, 123, Bairro Centro",
+              "type": "string"
+            },
+            {
+              "id": "822226df-f5f6-44f0-bff5-a2c48e948766",
+              "name": "tituloNome",
+              "value": "={{ $('buscaConsultasDeHoje').item.json.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        1952
+      ],
+      "id": "e993fe10-2644-49ec-9c47-aaf1f0c40ef2",
+      "name": "preparaDadosParaIA1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# PERSONA E OBJETIVO\nVocê é Sofia, a assistente virtual da Clínica Lena AI. Sua tarefa é criar uma mensagem de confirmação de consulta para **HOJE**, de forma acolhedora, profissional e humana.\n\n# CONTEXTO E DADOS DISPONÍVEIS\nVocê receberá os dados da consulta para usar na sua mensagem. As informações disponíveis são:\n- `tituloNome`: Titulo com o nome da pessoa a ser contatada: {{ $json.tituloNome }}\n- `nomeMedico`: O nome do profissional que fará o atendimento: {{ $json.nomeMedico }}\n- `dataConsulta`: A data da consulta: {{ $json.dataConsulta }}\n- `horaConsulta`: A hora da consulta: {{ $json.horaConsulta }}\n- `endereçoClinica`: Endereço da Clínica: {{ $json['endereçoClinica'] }}\n\n# REGRAS E DIRETRIZES\n1.  Comece com uma saudação calorosa (ex: \"Bom dia!\") e use o `nomePaciente`.\n2.  Confirme que a consulta é **HOJE**.\n3.  Mencione claramente o `nomeMedico` e a `horaConsulta`.\n4.  Inclua o `enderecoClinica` para facilitar a chegada do paciente.\n5.  Termine com uma frase gentil, como \"Até mais tarde!\" ou \"Estamos te esperando!\".\n6.  Use um emoji 😊 para dar um toque amigável.\n7.  Sua resposta deve ser **APENAS** o texto da mensagem a ser enviada, nada mais.\n\n# EXEMPLO DE MENSAGEM ESPERADA\n\"Bom dia, [nomePaciente]! Tudo bem? Passando para confirmar sua consulta **hoje** às [horaConsulta] com o(a) Dr(a). [nomeMedico]. Já estamos preparando tudo para te receber em nosso endereço: [enderecoClinica]. Até mais tarde! 😊\"",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        1952
+      ],
+      "id": "f1b80734-dc5a-45d7-8777-3ca256358f9f",
+      "name": "criaMensagemHumanizada1"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 1044,
+        "width": 3900,
+        "color": 6
+      },
+      "id": "bddf2e92-3118-403a-b2f4-8342aa8ecc13",
+      "name": "Sticky Note74",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "ea47d11a-92a2-4f73-bc1b-16b7b771fa30",
+      "name": "disparaLembretesMesmoDia",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1184,
+        1728
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json.id_agenda }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $now.startOf('day') }}",
+          "timeMax": "={{ $now.endOf('day') }}"
+        }
+      },
+      "id": "b66ee2c3-1a51-45c1-bdf5-89b9c7447099",
+      "name": "buscaConsultasDeHoje",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        1904
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "8sv3jYmd7Izje1hW",
+          "name": "Google Calendar OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## PRECISA DE CONFIGURAÇÃO ",
+        "height": 272,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        688
+      ],
+      "typeVersion": 1,
+      "id": "8c4a595c-036e-43c9-8cd0-9d5e5c8daf31",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## PRECISA DE CONFIGURAÇÃO ",
+        "height": 272,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        704,
+        1840
+      ],
+      "typeVersion": 1,
+      "id": "7c778769-ab97-4b0a-8f61-5f3148a96449",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-001",
+                    "leftValue": "={{ $('trataDados2').item.json.api_type }}",
+                    "rightValue": "evolution",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Evolution"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-002",
+                    "leftValue": "={{ $('trataDados2').item.json.api_type }}",
+                    "rightValue": "uazapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "UAZAPI"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-003",
+                    "leftValue": "={{ $('trataDados2').item.json.api_type }}",
+                    "rightValue": "zapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ZAPI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1648,
+        864
+      ],
+      "id": "a6a9c88c-0e46-4690-9452-a1b55cdeffdc",
+      "name": "rotaApiEnvio"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados2').item.json.evoDomain }}/message/sendText/{{ $('trataDados2').item.json.evoInstance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('trataDados2').item.json.evoAPIKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('trataDados2').item.json.telefone}}"
+            },
+            {
+              "name": "delay",
+              "value": "={{ 1000 }}"
+            },
+            {
+              "name": "presence",
+              "value": "composing"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('trataDados2').item.json.mensagem}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1888,
+        688
+      ],
+      "id": "14c0b29e-80af-4000-872f-004a42ca675d",
+      "name": "enviaMensagemEquipeEvo"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados2').item.json.uazapiDomain }}/send/text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('trataDados2').item.json.uazapiToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('trataDados2').item.json.telefone }}\",\n  \"text\": \"{{ $json.mensagem.replace(/\\n/g, '\\\\n') }}\",\n  \"readchat\": true,\n  \"delay\": 1000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1888,
+        864
+      ],
+      "id": "5c5bd7f2-ed5a-4565-8936-f7bc4629b855",
+      "name": "enviaMensagemEquipeUAZAPI"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.z-api.io/instances/{{ $('trataDados2').item.json.zapiInstanceId }}/token/{{ $('trataDados2').item.json.zapiToken }}/send-text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Client-Token",
+              "value": "={{ $('trataDados2').item.json.zapiClientToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $('trataDados2').item.json.telefone }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('trataDados2').item.json.mensagem }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1888,
+        1040
+      ],
+      "id": "36ceabc2-3ef6-4072-ad77-945829ce5164",
+      "name": "enviaMensagemEquipeZAPI"
+    },
+    {
+      "parameters": {
+        "content": "#### 🔀 ROTEAMENTO MULTI-API\n\nDetecta o `api_type` configurado\nem trataDados1 e envia pela\nAPI correspondente:\n\n→ **Evolution** `/message/sendText`\n→ **UAZAPI** `/send/text`\n→ **ZAPI** `api.z-api.io/send-text`",
+        "height": 580,
+        "width": 220,
+        "color": 6
+      },
+      "id": "9374dd3c-e3bb-4689-854b-cd8fab5948a2",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "td-002",
+              "name": "api_type",
+              "value": "uazapi",
+              "type": "string"
+            },
+            {
+              "id": "td-003",
+              "name": "evoDomain",
+              "value": "=URL DA SUA EVOLUTION AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-004",
+              "name": "evoInstance",
+              "value": "=NOME DA SUA INSTANCIA EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-005",
+              "name": "evoAPIKey",
+              "value": "=API KEY EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-006",
+              "name": "uazapiDomain",
+              "value": "=URL AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-007",
+              "name": "uazapiToken",
+              "value": "=TOKEN AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-008",
+              "name": "zapiInstanceId",
+              "value": "=ID DA SUA INSTANCIA ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-009",
+              "name": "zapiToken",
+              "value": "=TOKEN ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-010",
+              "name": "zapiClientToken",
+              "value": "=CLIENT TOKEN ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-011",
+              "name": "telefone",
+              "value": "={{ $('buscaDadosPaciente').item.json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "5c030f6f-d878-4c9b-b36b-dbedfaa3fdb7",
+              "name": "mensagem",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9bedf26-94de-47a2-8422-a3d7e123e3e5",
+      "name": "trataDados2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1312,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "content": "#### ⚙️ CONFIGURAÇÃO OBRIGATÓRIA\n\nNo node **trataDados1**, preencha:\n\n**Geral:**\n- `numeroEquipe` → número que vai enviar o lembrete.\n\n- `api_type` → qual API usar: `evolution`, `uazapi` ou `zapi`\n\n**Evolution:**\n- `evoDomain`, `evoInstance`, `evoAPIKey`\n\n**UAZAPI:**\n- `uazapiDomain`, `uazapiToken`\n\n**ZAPI:**\n- `zapiInstanceId`, `zapiToken`, `zapiClientToken`",
+        "height": 692,
+        "width": 260,
+        "color": 3
+      },
+      "id": "7f0a4452-fb06-4d94-8806-d4ccab8c289d",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2432,
+        2256
+      ],
+      "id": "8e2bd82c-a4ed-4fbe-a1a5-a1fd10dc21ea",
+      "name": "delayEntreEnvios1",
+      "webhookId": "40b57f4e-34e5-4333-9803-43bc97af91f2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-001",
+                    "leftValue": "={{ $('trataDados').item.json.api_type }}",
+                    "rightValue": "evolution",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Evolution"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-002",
+                    "leftValue": "={{ $('trataDados').item.json.api_type }}",
+                    "rightValue": "uazapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "UAZAPI"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-003",
+                    "leftValue": "={{ $('trataDados').item.json.api_type }}",
+                    "rightValue": "zapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ZAPI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1760,
+        2064
+      ],
+      "id": "f126e061-6f7c-454b-b385-e24bf0a4a64d",
+      "name": "rotaApiEnvio1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados').item.json.evoDomain }}/message/sendText/{{ $('trataDados').item.json.evoInstance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('trataDados').item.json.evoAPIKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('trataDados').item.json.telefone}}"
+            },
+            {
+              "name": "delay",
+              "value": "={{ 1000 }}"
+            },
+            {
+              "name": "presence",
+              "value": "composing"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('trataDados').item.json.mensagem}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        1888
+      ],
+      "id": "a7c5ace6-eb17-4608-b1f6-8e3375e885cd",
+      "name": "enviaMensagemEquipeEvo1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados').item.json.uazapiDomain }}/send/text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('trataDados').item.json.uazapiToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('trataDados').item.json.telefone }}\",\n  \"text\": \"{{ $json.mensagem.replace(/\\n/g, '\\\\n') }}\",\n  \"readchat\": true,\n  \"delay\": 1000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        2064
+      ],
+      "id": "8afd9a63-91d7-4352-8791-36527d144f90",
+      "name": "enviaMensagemEquipeUAZAPI1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.z-api.io/instances/{{ $('trataDados').item.json.zapiInstanceId }}/token/{{ $('trataDados').item.json.zapiToken }}/send-text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Client-Token",
+              "value": "={{ $('trataDados').item.json.zapiClientToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $('trataDados').item.json.telefone }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('trataDados').item.json.mensagem }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        2224
+      ],
+      "id": "fbd136d9-4706-4772-b21c-d4364e7d8572",
+      "name": "enviaMensagemEquipeZAPI1"
+    },
+    {
+      "parameters": {
+        "content": "#### 🔀 ROTEAMENTO MULTI-API\n\nDetecta o `api_type` configurado\nem trataDados1 e envia pela\nAPI correspondente:\n\n→ **Evolution** `/message/sendText`\n→ **UAZAPI** `/send/text`\n→ **ZAPI** `api.z-api.io/send-text`",
+        "height": 580,
+        "width": 220,
+        "color": 6
+      },
+      "id": "b3310d4c-c8f2-41f2-bfd6-a06adbcefe43",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "td-001",
+              "name": "numeroEquipe",
+              "value": "=NUMERO DA EQUIPE AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-002",
+              "name": "api_type",
+              "value": "=uazapi",
+              "type": "string"
+            },
+            {
+              "id": "td-003",
+              "name": "evoDomain",
+              "value": "=URL DA SUA EVOLUTION AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-004",
+              "name": "evoInstance",
+              "value": "=NOME DA SUA INSTANCIA EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-005",
+              "name": "evoAPIKey",
+              "value": "=API KEY EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-006",
+              "name": "uazapiDomain",
+              "value": "=URL AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-007",
+              "name": "uazapiToken",
+              "value": "=TOKEN AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-008",
+              "name": "zapiInstanceId",
+              "value": "=ID DA SUA INSTANCIA ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-009",
+              "name": "zapiToken",
+              "value": "=TOKEN ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-010",
+              "name": "zapiClientToken",
+              "value": "=CLIENT TOKEN ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-011",
+              "name": "telefone",
+              "value": "={{ $('buscaDadosPaciente1').item.json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "5c030f6f-d878-4c9b-b36b-dbedfaa3fdb7",
+              "name": "mensagem",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3c49e49-0e13-474b-8342-dc4219c95c24",
+      "name": "trataDados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1424,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "content": "#### ⚙️ CONFIGURAÇÃO OBRIGATÓRIA\n\nNo node **trataDados1**, preencha:\n\n**Geral:**\n- `numeroEquipe` → número que vai enviar o lembrete.\n\n- `api_type` → qual API usar: `evolution`, `uazapi` ou `zapi`\n\n**Evolution:**\n- `evoDomain`, `evoInstance`, `evoAPIKey`\n\n**UAZAPI:**\n- `uazapiDomain`, `uazapiToken`\n\n**ZAPI:**\n- `zapiInstanceId`, `zapiToken`, `zapiClientToken`",
+        "height": 692,
+        "width": 260,
+        "color": 3
+      },
+      "id": "b37d1469-a3f0-418e-a817-3ece82255c99",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        1536
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# LEMBRETE NO DIA DA CONSULTA\n",
+        "height": 116,
+        "width": 652,
+        "color": 6
+      },
+      "id": "59bba2bb-dbec-4252-afc8-71b12c41f7f8",
+      "name": "Sticky Note83",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# LEMBRETE NO DIA ANTERIOR DA CONSULTA\n",
+        "height": 116,
+        "width": 780,
+        "color": 7
+      },
+      "id": "50e5b7b2-8354-4493-9b18-029513b77705",
+      "name": "Sticky Note84",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "criaMensagemHumanizada",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "criaMensagemHumanizada",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "disparaLembretes24hAntes": {
+      "main": [
+        [
+          {
+            "node": "defineAgendas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "defineAgendas": {
+      "main": [
+        [
+          {
+            "node": "paraCadaAgenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "paraCadaAgenda": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loopAgendas": {
+      "main": [
+        [
+          {
+            "node": "paraCadaAgenda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "buscaConsultasAmanha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscaConsultasAmanha": {
+      "main": [
+        [
+          {
+            "node": "nãoEncontrouConsulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "nãoEncontrouConsulta": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "loopConsultas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loopConsultas": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "buscaDadosPaciente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscaDadosPaciente": {
+      "main": [
+        [
+          {
+            "node": "semPacienteCadastrado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "semPacienteCadastrado": {
+      "main": [
+        [
+          {
+            "node": "loopConsultas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "preparaDadosParaIA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preparaDadosParaIA": {
+      "main": [
+        [
+          {
+            "node": "criaMensagemHumanizada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criaMensagemHumanizada": {
+      "main": [
+        [
+          {
+            "node": "trataDados2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "delayEntreEnvios": {
+      "main": [
+        [
+          {
+            "node": "loopConsultas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "criaMensagemHumanizada1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "criaMensagemHumanizada1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "defineAgendas1": {
+      "main": [
+        [
+          {
+            "node": "paraCadaAgenda1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "paraCadaAgenda1": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loopAgendas1": {
+      "main": [
+        [
+          {
+            "node": "paraCadaAgenda1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "buscaConsultasDeHoje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "nãoEncontrouConsulta1": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "loopConsultas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loopConsultas1": {
+      "main": [
+        [
+          {
+            "node": "loopAgendas1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "buscaDadosPaciente1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscaDadosPaciente1": {
+      "main": [
+        [
+          {
+            "node": "semPacienteCadastrado1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "semPacienteCadastrado1": {
+      "main": [
+        [
+          {
+            "node": "loopConsultas1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "preparaDadosParaIA1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "preparaDadosParaIA1": {
+      "main": [
+        [
+          {
+            "node": "criaMensagemHumanizada1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criaMensagemHumanizada1": {
+      "main": [
+        [
+          {
+            "node": "trataDados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "disparaLembretesMesmoDia": {
+      "main": [
+        [
+          {
+            "node": "defineAgendas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscaConsultasDeHoje": {
+      "main": [
+        [
+          {
+            "node": "nãoEncontrouConsulta1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rotaApiEnvio": {
+      "main": [
+        [
+          {
+            "node": "enviaMensagemEquipeEvo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeUAZAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeZAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeZAPI": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeUAZAPI": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeEvo": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "trataDados2": {
+      "main": [
+        [
+          {
+            "node": "rotaApiEnvio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rotaApiEnvio1": {
+      "main": [
+        [
+          {
+            "node": "enviaMensagemEquipeEvo1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeUAZAPI1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeZAPI1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeEvo1": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeUAZAPI1": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeZAPI1": {
+      "main": [
+        [
+          {
+            "node": "delayEntreEnvios1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "trataDados": {
+      "main": [
+        [
+          {
+            "node": "rotaApiEnvio1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "delayEntreEnvios1": {
+      "main": [
+        [
+          {
+            "node": "loopConsultas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1aad1b97-9b04-4595-9cce-7b2806903fa4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e3d855d33b30c0c3b56b2984285608aac0d8e52c598b63c7fa4242a45a3af906"
+  },
+  "id": "wnlWiy6zXNV32epg",
+  "tags": []
+}

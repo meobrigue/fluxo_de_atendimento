@@ -1,0 +1,599 @@
+{
+  "name": "03 - ENCAMINHAMENTO PARA HUMANO V3",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "whatsapp"
+            },
+            {
+              "name": "resumo"
+            },
+            {
+              "name": "email"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        864
+      ],
+      "id": "27bb7bc1-aa2d-4ee3-9bcc-2627a0e54d47",
+      "name": "recebeTransferencia"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "td-001",
+              "name": "numeroEquipe",
+              "value": "=NUMERO DA EQUIPE AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-002",
+              "name": "api_type",
+              "value": "=NOME DA SUA API AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-003",
+              "name": "evoDomain",
+              "value": "=URL DA SUA EVOLUTION AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-004",
+              "name": "evoInstance",
+              "value": "=NOME DA SUA INSTANCIA EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-005",
+              "name": "evoAPIKey",
+              "value": "=API KEY EVO AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-006",
+              "name": "uazapiDomain",
+              "value": "=URL DA SUA UAZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-007",
+              "name": "uazapiToken",
+              "value": "=API KEY UAZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-008",
+              "name": "zapiInstanceId",
+              "value": "=ID DA SUA INSTANCIA ZAPI AQUI",
+              "type": "string"
+            },
+            {
+              "id": "td-009",
+              "name": "zapiToken",
+              "value": "=3F19A2B2659752E59CE66E59E5E6857E",
+              "type": "string"
+            },
+            {
+              "id": "td-010",
+              "name": "zapiClientToken",
+              "value": "=B22EBE43E569B238E004403F",
+              "type": "string"
+            },
+            {
+              "id": "td-011",
+              "name": "numeroLead",
+              "value": "={{ $json.whatsapp }}",
+              "type": "string"
+            },
+            {
+              "id": "td-012",
+              "name": "resumoAtendimento",
+              "value": "={{ $json.resumo }}",
+              "type": "string"
+            },
+            {
+              "id": "td-013",
+              "name": "emailLead",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d6200094-31cf-438e-8798-5bb01bc843ef",
+      "name": "trataDados1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "chats",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $json.numeroLead }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ai_service",
+              "fieldValue": "pause"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $json.emailLead }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        624,
+        864
+      ],
+      "id": "a2a0e313-9377-4462-bf91-37bcb1810d9e",
+      "name": "pausaIaSupabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGPhe34yplcoUip2",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-001",
+              "name": "mensagem",
+              "value": "={{ (() => {\n  const numero = $('trataDados1').item.json.numeroLead?.replace('@s.whatsapp.net', '').replace('@lid', '') || 'número inválido';\n  const link = `http://wa.me/${numero}`;\n  const resumo = $('trataDados1').item.json.resumoAtendimento || 'Resumo não informado';\n  return `*Lead precisa de atendimento*\\n\\n👉 *Número do lead:* ${link}\\n📋 *Resumo do atendimento:* ${resumo}`;\n})() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        864,
+        864
+      ],
+      "id": "48921c1f-023c-4a20-b1fe-b665d284b048",
+      "name": "criaMensagemEquipe"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-001",
+                    "leftValue": "={{ $('trataDados1').item.json.api_type }}",
+                    "rightValue": "evolution",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Evolution"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-002",
+                    "leftValue": "={{ $('trataDados1').item.json.api_type }}",
+                    "rightValue": "uazapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "UAZAPI"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "sw-003",
+                    "leftValue": "={{ $('trataDados1').item.json.api_type }}",
+                    "rightValue": "zapi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ZAPI"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        864
+      ],
+      "id": "90160cc8-4946-44f5-997b-c5681e1c0725",
+      "name": "rotaApiEnvio"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados1').item.json.evoDomain }}/message/sendText/{{ $('trataDados1').item.json.evoInstance }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('trataDados1').item.json.evoAPIKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('trataDados1').item.json.numeroEquipe }}"
+            },
+            {
+              "name": "delay",
+              "value": "={{ 1000 }}"
+            },
+            {
+              "name": "presence",
+              "value": "composing"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.mensagem }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        688
+      ],
+      "id": "6fad910c-614d-4de5-878f-eb4d165ca81a",
+      "name": "enviaMensagemEquipeEvo"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('trataDados1').item.json.uazapiDomain }}/send/text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('trataDados1').item.json.uazapiToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('trataDados1').item.json.numeroEquipe }}\",\n  \"text\": \"{{ $json.mensagem.replace(/\\n/g, '\\\\n') }}\",\n  \"readchat\": true,\n  \"delay\": 1000\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        864
+      ],
+      "id": "8d2cb228-dd9f-4a43-b5bc-6bc47bfcf2c7",
+      "name": "enviaMensagemEquipeUAZAPI"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.z-api.io/instances/{{ $('trataDados1').item.json.zapiInstanceId }}/token/{{ $('trataDados1').item.json.zapiToken }}/send-text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Client-Token",
+              "value": "={{ $('trataDados1').item.json.zapiClientToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $('trataDados1').item.json.numeroEquipe }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.mensagem }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        1024
+      ],
+      "id": "cbf2c976-8193-43ca-a935-02e4b7dcca9a",
+      "name": "enviaMensagemEquipeZAPI"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1600,
+        864
+      ],
+      "id": "f2620bea-f6ee-43b1-8983-516bdf730703",
+      "name": "mergeEnvios"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ret-001",
+              "name": "output",
+              "value": "=Atendimento transferido com sucesso para a equipe.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        880
+      ],
+      "id": "0a654153-2417-496f-a545-7ca45b30ec02",
+      "name": "retornoWorkflow"
+    },
+    {
+      "parameters": {
+        "content": "#### ⚙️ CONFIGURAÇÃO OBRIGATÓRIA\n\nNo node **trataDados1**, preencha:\n\n**Geral:**\n- `numeroEquipe` → número que receberá o aviso\n- `api_type` → qual API usar: `evolution`, `uazapi` ou `zapi`\n\n**Evolution:**\n- `evoDomain`, `evoInstance`, `evoAPIKey`\n\n**UAZAPI:**\n- `uazapiDomain`, `uazapiToken`\n\n**ZAPI:**\n- `zapiInstanceId`, `zapiToken`, `zapiClientToken`",
+        "height": 692,
+        "width": 260,
+        "color": 3
+      },
+      "id": "596b79b6-d05d-4be1-960d-c5c244128430",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "#### 🔀 ROTEAMENTO MULTI-API\n\nDetecta o `api_type` configurado\nem trataDados1 e envia pela\nAPI correspondente:\n\n→ **Evolution** `/message/sendText`\n→ **UAZAPI** `/send/text`\n→ **ZAPI** `api.z-api.io/send-text`",
+        "height": 580,
+        "width": 220,
+        "color": 6
+      },
+      "id": "12f86108-dd6c-4f30-86af-1e3184e6d710",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 964,
+        "width": 2124,
+        "color": 7
+      },
+      "id": "bbedcbb0-0ca7-4bdf-b0c7-f186c7c1c565",
+      "name": "Sticky Note73",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        288
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "recebeTransferencia": {
+      "main": [
+        [
+          {
+            "node": "trataDados1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "trataDados1": {
+      "main": [
+        [
+          {
+            "node": "pausaIaSupabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pausaIaSupabase": {
+      "main": [
+        [
+          {
+            "node": "criaMensagemEquipe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criaMensagemEquipe": {
+      "main": [
+        [
+          {
+            "node": "rotaApiEnvio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rotaApiEnvio": {
+      "main": [
+        [
+          {
+            "node": "enviaMensagemEquipeEvo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeUAZAPI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "enviaMensagemEquipeZAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeEvo": {
+      "main": [
+        [
+          {
+            "node": "mergeEnvios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeUAZAPI": {
+      "main": [
+        [
+          {
+            "node": "mergeEnvios",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "enviaMensagemEquipeZAPI": {
+      "main": [
+        [
+          {
+            "node": "mergeEnvios",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "mergeEnvios": {
+      "main": [
+        [
+          {
+            "node": "retornoWorkflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5a687e89-9100-43e1-b037-3b33168ecc52",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e3d855d33b30c0c3b56b2984285608aac0d8e52c598b63c7fa4242a45a3af906"
+  },
+  "id": "aaUaHQhsvSbfgsOR",
+  "tags": []
+}
